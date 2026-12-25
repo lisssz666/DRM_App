@@ -83,3 +83,16 @@ file:
       enabled: true
       max-file-size: 5MB
       max-request-size: 10MB
+
+# 数据库备份配置
+backup:
+  # 备份文件存储路径
+  path: ./backup
+  # 备份保留天数（超过此天数的备份会被自动清理）
+  retention:
+    days: 30
+
+# 设备固件升级配置
+firmware:
+  # 固件 bin 文件存放目录
+  path: ./firmware

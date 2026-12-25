@@ -74,6 +74,31 @@ public class MQTTService {
     }
 
     /**
+     * 向指定主题发布原始字节数据（固件升级等场景使用）
+     * @param topic 主题
+     * @param data 待发送的字节数据
+     * @return 是否发送成功
+     */
+    public boolean publishRaw(String topic, byte[] data) {
+        try {
+            // 检查并确保MQTT客户端已连接
+            if (!mqttClient.isConnected()) {
+                logger.warn("MQTT客户端未连接，尝试重新连接，broker地址: {}", mqttBrokerUrl);
+                mqttClient.connect(mqttConnectOptions);
+            }
+
+            MqttMessage message = new MqttMessage(data);
+            message.setQos(mqttQos);
+            mqttClient.publish(topic, message);
+            logger.debug("发布MQTT数据成功: 主题={}, 长度={}字节", topic, data.length);
+            return true;
+        } catch (MqttException e) {
+            logger.error("发布MQTT数据失败: 主题={}, 错误={}", topic, e.getMessage());
+            return false;
+        }
+    }
+
+    /**
      * 构建命令数据
      * 数据格式：0xcd 0xef + 机器设备号(20字节) + 设备状态信息 + 累加和校验
      */

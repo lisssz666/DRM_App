@@ -2,6 +2,7 @@ package com.cgnpc.drm.controller;
 
 import com.cgnpc.drm.entity.Device;
 import com.cgnpc.drm.service.DeviceService;
+import com.cgnpc.drm.service.FirmwareUpgradeService;
 import com.cgnpc.drm.dto.DeviceControlDTO;
 import com.cgnpc.drm.vo.ResponseVO;
 import com.cgnpc.drm.util.JwtUtil;
@@ -29,6 +30,9 @@ public class DeviceController {
 
     @Autowired
     private UserService userService;
+
+    @Autowired
+    private FirmwareUpgradeService firmwareUpgradeService;
 
     /**
      * 生成设备型号：大写字母+3个随机数字
@@ -226,6 +230,38 @@ public class DeviceController {
         }
         Map<String, Object> statusInfo = deviceService.getDeviceStatusInfo(deviceId);
         return ResponseVO.success("获取设备状态信息成功", statusInfo);
+    }
+
+    /**
+     * 设备固件升级
+     * 读取 firmware 目录下的 bin 固件，按协议解析为十六进制并一帧一帧下发到设备
+     * POST /api/device/upgradeFirmware?deviceId=xxx[&fileName=xxx.bin][&intervalMs=100]
+     */
+    @PostMapping("/upgradeFirmware")
+    public ResponseVO<Map<String, Object>> upgradeFirmware(
+            @RequestParam String deviceId,
+            @RequestParam(required = false) String fileName,
+            @RequestParam(required = false) Long intervalMs,
+            HttpServletRequest request) {
+        logger.info("收到设备固件升级请求: deviceId={}, fileName={}, intervalMs={}", deviceId, fileName, intervalMs);
+        try {
+            // 携带token时校验设备归属，未携带token时仅记录日志（方便服务器上用curl测试）
+            // String token = request.getHeader("Authorization");
+            // if (token != null && token.startsWith("Bearer ")) {
+            //     Long userId = getCurrentUserId(request);
+            //     if (!deviceService.validateDeviceOwnership(deviceId, userId)) {
+            //         return ResponseVO.error(403, "You don't have permission to upgrade this device");
+            //     }
+            // } else {
+            //     logger.warn("升级请求未携带token，跳过设备归属校验: deviceId={}", deviceId);
+            // }
+
+            Map<String, Object> result = firmwareUpgradeService.startUpgrade(deviceId, fileName, intervalMs);
+            return ResponseVO.success("固件升级已开始", result);
+        } catch (Exception e) {
+            logger.error("设备固件升级失败: {}", e.getMessage(), e);
+            return ResponseVO.error("固件升级失败: " + e.getMessage());
+        }
     }
 
     /**
